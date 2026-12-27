@@ -195,12 +195,14 @@
     </div>
     <p class="hero-note">Personalized for CSE freshers, developers, QA, data &amp; cloud engineers.</p>
 
+    {% if stats %}
     <div class="hero-stats" id="stats">
       <div class="hero-stat"><div class="num">{{ stats.jobs }}</div><div class="lbl">Jobs tracked</div></div>
       <div class="hero-stat"><div class="num">{{ stats.roles }}</div><div class="lbl">CSE roles</div></div>
       <div class="hero-stat"><div class="num">{{ stats.sources }}</div><div class="lbl">Sources</div></div>
       <div class="hero-stat"><div class="num">{{ stats.users }}</div><div class="lbl">Users</div></div>
     </div>
+    {% endif %}
   </div>
 
   <div class="section" id="features">
@@ -281,7 +283,7 @@
   <div class="section">
     <div class="cta-band">
       <h2>Start your job hunt the smart way</h2>
-      <p>Join {{ stats.users }} other CSE job seekers already using JobPilot.</p>
+      <p>Join {% if stats %}{{ stats.users }} {% endif %}other CSE job seekers already using JobPilot.</p>
       <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;position:relative">
         <a href="/register" class="btn btn-white btn-lg">Create free account</a>
         <a href="/login" class="btn btn-outline-white btn-lg">Sign in</a>

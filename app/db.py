@@ -4,8 +4,16 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 from datetime import datetime
 from app.paths import DATABASE_URL, IS_POSTGRES
 
-_connect_args = {} if IS_POSTGRES else {"check_same_thread": False}
-engine = create_engine(DATABASE_URL, connect_args=_connect_args)
+if IS_POSTGRES:
+    # Neon suspends when idle and drops pooled connections, so check them before use.
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"connect_timeout": 15},
+        pool_pre_ping=True,
+        pool_recycle=300,
+    )
+else:
+    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 Base = declarative_base()
 

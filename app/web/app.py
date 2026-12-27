@@ -1,11 +1,13 @@
 import os
 import re
+import time
 from datetime import datetime, timedelta
 from functools import wraps
 
 from flask import Flask, render_template, jsonify, request, session, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import func, and_, or_
+from sqlalchemy.exc import OperationalError
 
 from app.db import SessionLocal, Job, Profile, User, UserJob, get_user_job, profile_to_dict, get_or_create_profile
 from app.pipeline import run_scan_async
@@ -176,21 +178,57 @@ def logout():
     return redirect(url_for("login"))
 
 
-@app.route("/")
-def home():
-    if "user_id" in session:
-        return redirect(url_for("dashboard"))
+@app.errorhandler(OperationalError)
+def database_unavailable(e):
+    """The database is unreachable (e.g. Neon quota used up): say so instead of a bare 500."""
+    app.logger.error("Database unavailable: %s", e.orig)
+    if request.path.startswith("/api/"):
+        return jsonify({"ok": False, "error": "database unavailable"}), 503
+    return render_template("unavailable.html"), 503
+
+
+@app.route("/healthz")
+def healthz():
+    """Liveness check for uptime monitors. Must not touch the database."""
+    return "ok"
+
+
+# Home page numbers are cached because uptime monitors hit "/" every few minutes.
+# Querying each time keeps Neon awake 24/7 and uses up its monthly free compute.
+_HOME_STATS_TTL = 3600
+_HOME_STATS_RETRY = 300
+_home_stats = {"data": None, "expires": 0.0}
+
+
+def _get_home_stats():
+    """Return cached home page stats, or None if they have never been loaded."""
+    now = time.monotonic()
+    if now < _home_stats["expires"]:
+        return _home_stats["data"]
     db_session = SessionLocal()
     try:
-        stats = {
+        _home_stats["data"] = {
             "jobs": db_session.query(func.count(Job.id)).scalar() or 0,
             "roles": db_session.query(func.count(func.distinct(Job.role))).scalar() or 0,
             "sources": db_session.query(func.count(func.distinct(Job.source_site))).scalar() or 0,
             "users": db_session.query(func.count(User.id)).scalar() or 0,
         }
+        _home_stats["expires"] = now + _HOME_STATS_TTL
+    except OperationalError as e:
+        app.logger.error("Home stats unavailable: %s", e.orig)
+        _home_stats["expires"] = now + _HOME_STATS_RETRY
     finally:
         db_session.close()
-    return render_template("home.html", stats=stats)
+    return _home_stats["data"]
+
+
+@app.route("/")
+def home():
+    if request.method == "HEAD":
+        return ""  # uptime monitors: no database access
+    if "user_id" in session:
+        return redirect(url_for("dashboard"))
+    return render_template("home.html", stats=_get_home_stats())
 
 
 @app.route("/dashboard")

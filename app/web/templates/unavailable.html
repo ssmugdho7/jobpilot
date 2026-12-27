@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobPilot is temporarily unavailable</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
+    main { max-width: 420px; padding: 24px; text-align: center; }
+    p { color: #475569; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Temporarily unavailable</h1>
+    <p>JobPilot can't reach its database right now. Your account and saved jobs are not affected. Please try again later.</p>
+    <a href="{{ url_for('home') }}">Back to home</a>
+  </main>
+</body>
+</html>
